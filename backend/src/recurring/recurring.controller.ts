@@ -12,6 +12,7 @@ import { ApiTags } from '@nestjs/swagger';
 import { RecurringService } from './recurring.service';
 import { CreateRecurringDto } from './dto/create-recurring.dto';
 import { UpdateRecurringDto } from './dto/update-recurring.dto';
+import { GenerateMonthDto } from './dto/generate-month.dto';
 
 @ApiTags('recurring')
 @Controller('recurring')
@@ -43,5 +44,11 @@ export class RecurringController {
   @Post('run')
   run() {
     return this.service.generateDue();
+  }
+
+  // Handmatig één maand (opnieuw) aanmaken voor dit sjabloon.
+  @Post(':id/generate')
+  generateMonth(@Param('id') id: string, @Body() dto: GenerateMonthDto) {
+    return this.service.generateMonth(id, dto.month);
   }
 }

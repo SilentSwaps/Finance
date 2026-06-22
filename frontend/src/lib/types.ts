@@ -29,6 +29,8 @@ export interface Transaction {
   categoryId: string | null;
   accountId: string;
   counterAccountId: string | null;
+  recurringId: string | null;
+  externalRef: string | null;
   category?: Category | null;
   account?: Account;
   counterAccount?: Account | null;
@@ -84,6 +86,29 @@ export interface BudgetStatus {
   spent: number;
   remaining: number;
   exceeded: boolean;
+}
+
+export interface ImportRow {
+  index: number;
+  date: string;
+  amountCents: number; // ondertekend
+  type: TxnType;
+  description: string;
+  merchant: string;
+  externalRef: string;
+  alreadyExists: boolean;
+}
+
+export interface ImportPreview {
+  period: { from: string; to: string } | null;
+  rows: ImportRow[];
+  systemOnly: {
+    id: string;
+    date: string;
+    amount: number;
+    type: TxnType;
+    description: string | null;
+  }[];
 }
 
 export interface CategoryMatrix {

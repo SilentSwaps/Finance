@@ -30,6 +30,7 @@ erDiagram
     accounts ||--o{ recurring_transactions : "account_id"
     accounts ||--o{ recurring_transactions : "counter_account_id"
     categories ||--o{ recurring_transactions : "category_id"
+    recurring_transactions ||--o{ transactions : "recurring_id (gegenereerd)"
     categories ||--|| budgets : "category_id (uniek)"
 
     accounts {
@@ -137,9 +138,22 @@ Eén grootboekregel/-gebeurtenis. Centrale tabel.
 | `category_id` | uuid | ja | | FK → `categories` (verplicht bij INCOME/EXPENSE) |
 | `account_id` | uuid | nee | | FK → `accounts` (geraakte rekening) |
 | `counter_account_id` | uuid | ja | | FK → `accounts` (alleen TRANSFER-doel) |
+| `recurring_id` | uuid | ja | | FK → `recurring_transactions` (gezet bij generatie; `ON DELETE SET NULL`) |
+| `external_ref` | varchar(64) | ja | | Stabiele sleutel van een geïmporteerde bankregel (dedup bij CSV-import) |
 | `created_at` | timestamptz | nee | `now()` | |
 
-**Indexen:** `date`, `account_id`, `category_id`.
+**Indexen:** `date`, `account_id`, `category_id`, `recurring_id`, `external_ref`.
+
+> `external_ref` is een sha1 van `iban|datum|bedrag|volgnummer|omschrijving` uit het
+> bankafschrift. Hierdoor is import idempotent: dezelfde regel wordt nooit dubbel
+> toegevoegd, en de import-preview kan markeren wat al in het systeem staat
+> (`POST /api/import/preview` en `/api/import/commit`).
+
+> `recurring_id` koppelt een transactie aan het sjabloon dat hem genereerde. Hierdoor
+> toont het overzicht een 🔁-markering en kun je een per ongeluk verwijderde transactie
+> per maand herstellen (`POST /api/recurring/:id/generate` met `{ "month": "YYYY-MM" }`,
+> idempotent: maakt niets dubbel). Een sjabloon verwijderen zet `recurring_id` op NULL
+> en laat de transacties staan.
 
 **Saldo-effect per type**
 
@@ -210,6 +224,7 @@ accounts   1 ──< transactions            (counter_account_id, alleen TRANSFE
 categories 1 ──< transactions            (category_id, alleen INCOME/EXPENSE)
 accounts   1 ──< recurring_transactions  (account_id / counter_account_id)
 categories 1 ──< recurring_transactions  (category_id)
+recurring  1 ──< transactions            (recurring_id, ON DELETE SET NULL)
 categories 1 ──1 budgets                 (category_id, uniek)
 ```
 

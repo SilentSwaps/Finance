@@ -70,6 +70,8 @@ docker compose up --build -d
 - **Dashboard** — totaal saldo, saldo per rekening, maand-netto, forecast met instelbare horizon/lookback.
 - **Transacties** — income/expense/transfer toevoegen, **bewerken**, verwijderen, met filters (datum/type/rekening/categorie).
 - **Terugkerend** — maandelijkse sjablonen; genereren automatisch bij opstart en via knop.
+- **Importeren** — bankafschrift (SNS-CSV) uploaden: preview met groepering per tegenpartij,
+  categorie per groep (incl. inline aanmaken), dedup-markering en tweerichtings-reconciliatie.
 - **Categorieën** — CRUD + totaal per maand.
 - **Budgetten** — maandbudget per categorie met besteed-vs-budget en waarschuwing bij overschrijding.
 - **Inzichten** — netto per maand, top-uitgavencategorieën en een categorie×maand-matrix.

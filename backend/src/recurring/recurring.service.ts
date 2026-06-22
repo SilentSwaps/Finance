@@ -63,6 +63,28 @@ export class RecurringService implements OnApplicationBootstrap {
     if (!res.affected) throw new NotFoundException(`Sjabloon ${id} niet gevonden`);
   }
 
+  /** Maak één transactie voor een sjabloon+maand aan; slaat over als die al bestaat. */
+  private async createForMonth(
+    tpl: RecurringTransaction,
+    month: string,
+  ): Promise<boolean> {
+    const exists = await this.transactions.countForRecurringMonth(tpl.id, month);
+    if (exists > 0) return false;
+    await this.transactions.create(
+      {
+        type: tpl.type,
+        amount: tpl.amount,
+        date: `${month}-${String(tpl.dayOfMonth).padStart(2, '0')}`,
+        description: tpl.description ?? undefined,
+        accountId: tpl.accountId,
+        categoryId: tpl.categoryId ?? undefined,
+        counterAccountId: tpl.counterAccountId ?? undefined,
+      },
+      { recurringId: tpl.id },
+    );
+    return true;
+  }
+
   /** Genereer alle openstaande transacties t/m de huidige maand. */
   async generateDue(): Promise<{ generated: number }> {
     const now = new Date();
@@ -73,16 +95,7 @@ export class RecurringService implements OnApplicationBootstrap {
     for (const tpl of templates) {
       const months = monthsToGenerate(tpl, currentMonth);
       for (const m of months) {
-        await this.transactions.create({
-          type: tpl.type,
-          amount: tpl.amount,
-          date: `${m}-${String(tpl.dayOfMonth).padStart(2, '0')}`,
-          description: tpl.description ?? undefined,
-          accountId: tpl.accountId,
-          categoryId: tpl.categoryId ?? undefined,
-          counterAccountId: tpl.counterAccountId ?? undefined,
-        });
-        generated++;
+        if (await this.createForMonth(tpl, m)) generated++;
       }
       if (months.length) {
         tpl.lastGeneratedMonth = months[months.length - 1];
@@ -90,5 +103,16 @@ export class RecurringService implements OnApplicationBootstrap {
       }
     }
     return { generated };
+  }
+
+  /**
+   * Handmatig één maand (opnieuw) aanmaken — bijv. na per ongeluk verwijderen.
+   * Raakt `lastGeneratedMonth` niet aan en voorkomt duplicaten.
+   */
+  async generateMonth(id: string, month: string): Promise<{ created: boolean }> {
+    const tpl = await this.repo.findOne({ where: { id } });
+    if (!tpl) throw new NotFoundException(`Sjabloon ${id} niet gevonden`);
+    const created = await this.createForMonth(tpl, month);
+    return { created };
   }
 }

@@ -10,6 +10,10 @@
   let error = $state('');
   let info = $state('');
 
+  // Per sjabloon: gekozen maand voor handmatig (her)aanmaken.
+  const thisMonth = new Date().toISOString().slice(0, 7);
+  let backfillMonth = $state<Record<string, string>>({});
+
   let type = $state<TxnType>('EXPENSE');
   let amount = $state('');
   let dayOfMonth = $state(1);
@@ -84,6 +88,21 @@
     }
   }
 
+  // Handmatig een (verwijderde) maand opnieuw aanmaken voor één sjabloon.
+  async function backfill(id: string) {
+    error = '';
+    info = '';
+    const month = backfillMonth[id] || thisMonth;
+    try {
+      const { created } = await api.generateRecurringMonth(id, month);
+      info = created
+        ? `Transactie voor ${month} aangemaakt.`
+        : `Voor ${month} bestaat al een transactie — niets aangemaakt.`;
+    } catch (err) {
+      error = (err as Error).message;
+    }
+  }
+
   onMount(load);
 </script>
 
@@ -147,9 +166,13 @@
 </div>
 
 <div class="card">
+  <h2>Sjablonen</h2>
   <table>
     <thead>
-      <tr><th>Type</th><th>Bedrag</th><th>Dag</th><th>Rekening</th><th>Categorie</th><th>Laatst</th><th>Actief</th><th></th></tr>
+      <tr>
+        <th>Type</th><th>Bedrag</th><th>Dag</th><th>Rekening</th><th>Categorie</th><th>Laatst</th>
+        <th>Maand (her)aanmaken</th><th>Actief</th><th></th>
+      </tr>
     </thead>
     <tbody>
       {#each items as r}
@@ -163,12 +186,20 @@
           </td>
           <td>{r.type === 'TRANSFER' ? '—' : categoryName(r.categoryId)}</td>
           <td>{r.lastGeneratedMonth ?? '—'}</td>
+          <td style="white-space:nowrap">
+            <input type="month" bind:value={backfillMonth[r.id]} placeholder={thisMonth} style="width:140px" />
+            <button onclick={() => backfill(r.id)}>Aanmaken</button>
+          </td>
           <td><input type="checkbox" checked={r.active} onchange={() => toggleActive(r)} /></td>
           <td style="text-align:right"><button class="ghost" onclick={() => remove(r.id)}>✕</button></td>
         </tr>
       {:else}
-        <tr><td colspan="8">Nog geen sjablonen.</td></tr>
+        <tr><td colspan="9">Nog geen sjablonen.</td></tr>
       {/each}
     </tbody>
   </table>
+  <p style="margin:0.6rem 0 0; color:#90a4ae; font-size:0.82rem;">
+    Tip: per ongeluk een gegenereerde transactie verwijderd? Kies hier de betreffende maand en klik
+    “Aanmaken” om hem te herstellen. Bestaat hij nog, dan wordt er niets dubbel aangemaakt.
+  </p>
 </div>

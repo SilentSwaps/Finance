@@ -25,9 +25,14 @@
   let fCategory = $state('');
   let fFrom = $state('');
   let fTo = $state('');
+  let fRecurringOnly = $state(false);
 
   const filteredCategories = $derived(
     categories.filter((c) => (type === 'INCOME' ? c.kind === 'INCOME' : c.kind === 'EXPENSE')),
+  );
+  // "Alleen terugkerend" filtert client-side op de al geladen lijst.
+  const visibleTransactions = $derived(
+    fRecurringOnly ? transactions.filter((t) => t.recurringId) : transactions,
   );
   const accountName = (id: string | null) => accounts.find((a) => a.id === id)?.name ?? '—';
 
@@ -192,6 +197,10 @@
     </label>
     <label class="field">Van<input type="date" bind:value={fFrom} onchange={loadTransactions} /></label>
     <label class="field">Tot<input type="date" bind:value={fTo} onchange={loadTransactions} /></label>
+    <label class="field" style="flex-direction: row; align-items: center; gap: 0.4rem;">
+      <input type="checkbox" bind:checked={fRecurringOnly} />
+      🔁 Alleen terugkerend
+    </label>
   </div>
 </div>
 
@@ -201,10 +210,13 @@
       <tr><th>Datum</th><th>Type</th><th>Rekening</th><th>Categorie</th><th>Omschrijving</th><th style="text-align:right">Bedrag</th><th></th></tr>
     </thead>
     <tbody>
-      {#each transactions as t}
+      {#each visibleTransactions as t}
         <tr class:editing={editingId === t.id}>
           <td>{t.date}</td>
-          <td>{t.type}</td>
+          <td>
+            {t.type}
+            {#if t.recurringId}<span class="recur" title="Uit terugkerend sjabloon">🔁</span>{/if}
+          </td>
           <td>
             {accountName(t.accountId)}
             {#if t.type === 'TRANSFER'}→ {accountName(t.counterAccountId)}{/if}
@@ -229,5 +241,9 @@
 <style>
   tr.editing {
     background: #e3f2fd;
+  }
+  .recur {
+    font-size: 0.8rem;
+    margin-left: 0.25rem;
   }
 </style>

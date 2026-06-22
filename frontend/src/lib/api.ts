@@ -7,6 +7,7 @@ import type {
   Budget,
   BudgetStatus,
   CategoryMatrix,
+  ImportPreview,
   CategoryRow,
   Forecast,
   MonthlyRow,
@@ -116,6 +117,11 @@ export const api = {
     request<RecurringTransaction>(`/recurring/${id}`, { method: 'PATCH', body: JSON.stringify(body) }),
   deleteRecurring: (id: string) => request<void>(`/recurring/${id}`, { method: 'DELETE' }),
   runRecurring: () => request<{ generated: number }>('/recurring/run', { method: 'POST' }),
+  generateRecurringMonth: (id: string, month: string) =>
+    request<{ created: boolean }>(`/recurring/${id}/generate`, {
+      method: 'POST',
+      body: JSON.stringify({ month }),
+    }),
 
   // Budgets
   budgets: () => request<Budget[]>('/budgets'),
@@ -125,6 +131,28 @@ export const api = {
   updateBudget: (id: string, amount: number) =>
     request<Budget>(`/budgets/${id}`, { method: 'PATCH', body: JSON.stringify({ amount }) }),
   deleteBudget: (id: string) => request<void>(`/budgets/${id}`, { method: 'DELETE' }),
+
+  // Import
+  importPreview: (accountId: string, csv: string) =>
+    request<ImportPreview>('/import/preview', {
+      method: 'POST',
+      body: JSON.stringify({ accountId, csv }),
+    }),
+  importCommit: (
+    accountId: string,
+    rows: {
+      type: TxnType;
+      amount: number;
+      date: string;
+      categoryId: string;
+      description?: string;
+      externalRef: string;
+    }[],
+  ) =>
+    request<{ created: number; skipped: number }>('/import/commit', {
+      method: 'POST',
+      body: JSON.stringify({ accountId, rows }),
+    }),
 
   // Reports
   monthly: (year: number) => request<MonthlyRow[]>(`/reports/monthly?year=${year}`),

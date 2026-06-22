@@ -8,6 +8,7 @@
   const links = [
     { href: '/', label: 'Dashboard' },
     { href: '/transactions', label: 'Transacties' },
+    { href: '/import', label: 'Importeren' },
     { href: '/recurring', label: 'Terugkerend' },
     { href: '/categories', label: 'Categorieën' },
     { href: '/budgets', label: 'Budgetten' },

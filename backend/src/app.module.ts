@@ -8,6 +8,7 @@ import { TransactionsModule } from './transactions/transactions.module';
 import { ReportsModule } from './reports/reports.module';
 import { RecurringModule } from './recurring/recurring.module';
 import { BudgetsModule } from './budgets/budgets.module';
+import { ImportModule } from './import/import.module';
 import { AuthModule } from './auth/auth.module';
 
 @Module({
@@ -24,6 +25,7 @@ import { AuthModule } from './auth/auth.module';
     ReportsModule,
     RecurringModule,
     BudgetsModule,
+    ImportModule,
     AuthModule,
   ],
 })

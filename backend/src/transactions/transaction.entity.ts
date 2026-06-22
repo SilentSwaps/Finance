@@ -12,6 +12,7 @@ import { TxnType } from '../common/enums';
 import { bigintTransformer } from '../common/transformers';
 import { Account } from '../accounts/account.entity';
 import { Category } from '../categories/category.entity';
+import { RecurringTransaction } from '../recurring/recurring.entity';
 
 @Entity('transactions')
 // INCOME/EXPENSE hebben een categorie en geen tegenrekening;
@@ -51,6 +52,16 @@ export class Transaction {
   @Column({ name: 'counter_account_id', type: 'uuid', nullable: true })
   counterAccountId: string | null;
 
+  // Gezet als deze transactie uit een terugkerend sjabloon is gegenereerd.
+  @Index()
+  @Column({ name: 'recurring_id', type: 'uuid', nullable: true })
+  recurringId: string | null;
+
+  // Stabiele sleutel van een geïmporteerde bankregel (dedup bij CSV-import).
+  @Index()
+  @Column({ name: 'external_ref', type: 'varchar', length: 64, nullable: true })
+  externalRef: string | null;
+
   @CreateDateColumn({ name: 'created_at', type: 'timestamptz' })
   createdAt: Date;
 
@@ -65,4 +76,9 @@ export class Transaction {
   @ManyToOne(() => Account, (a) => a.counterTransactions, { nullable: true })
   @JoinColumn({ name: 'counter_account_id' })
   counterAccount: Account | null;
+
+  // Sjabloon verwijderen laat de transactie staan; alleen de link wordt NULL.
+  @ManyToOne(() => RecurringTransaction, { nullable: true, onDelete: 'SET NULL' })
+  @JoinColumn({ name: 'recurring_id' })
+  recurring: RecurringTransaction | null;
 }
